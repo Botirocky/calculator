@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --accent: #22d3ee;
+      --accent-2: #3b82f6;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: linear-gradient(135deg, #0b1220 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(17, 24, 39, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+    .header {
+      padding: 16px 20px;
+      background: linear-gradient(90deg, rgba(34,211,238,0.15), rgba(59,130,246,0.15));
+      border-bottom: 1px solid rgba(148,163,184,0.18);
+    }
+    .title { font-weight: 700; letter-spacing: 0.2px; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .display {
+      padding: 16px 20px 8px;
+      display: grid;
+      gap: 10px;
+    }
+    .expr {
+      width: 100%;
+      font-size: 20px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0b1220;
+      border: 1px solid rgba(148,163,184,0.2);
+      color: var(--text);
+      outline: none;
+      transition: border 0.15s ease;
+    }
+    .expr:focus { border-color: var(--accent); }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .btn {
+      padding: 14px 10px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(148,163,184,0.2);
+      background: #0b1220;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.05s ease, background 0.15s ease, border 0.15s ease;
+      user-select: none;
+    }
+    .btn:hover { background: #0c1425; }
+    .btn:active { transform: translateY(1px); }
+    .btn-ghost { background: transparent; }
+    .btn-accent { background: linear-gradient(180deg, #0ea5e9, #0284c7); border-color: transparent; }
+    .btn-accent:hover { filter: brightness(1.05); }
+    .btn-danger { background: #2a0f12; border-color: #7f1d1d; color: #fecaca; }
+    .btn-wide { grid-column: span 2; }
+
+    .result {
+      padding: 6px 2px 0;
+      text-align: right;
+      color: var(--muted);
+      min-height: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid { padding: 0 20px 20px; display: grid; gap: 10px; }
+    .help { padding: 10px 20px 16px; color: var(--muted); font-size: 12px; }
+    .kbd {
+      display: inline-block; border: 1px solid rgba(148,163,184,0.3); border-bottom-width: 2px; padding: 1px 6px; border-radius: 6px; background: #0b1220; color: #cbd5e1; font-weight: 600; font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" role="application">
+    <div class="header">
+      <div class="title">Python-like Calculator</div>
+      <div class="subtitle">Supports +, -, *, /, //, %, ** (and ^), parentheses. Results shown with 5 decimals when not integer.</div>
+    </div>
+
+    <div class="display">
+      <input id="expr" class="expr" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="Type expression e.g. (22/7) or use buttons…" />
+      <div id="result" class="result" aria-live="polite"></div>
+    </div>
+
+    <div class="grid">
+      <div class="row">
+        <button class="btn btn-danger" data-act="clear">C</button>
+        <button class="btn btn-ghost" data-act="back">⌫</button>
+        <button class="btn btn-ghost" data-ins="(">(</button>
+        <button class="btn btn-ghost" data-ins=")">)</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-ins="7">7</button>
+        <button class="btn" data-ins="8">8</button>
+        <button class="btn" data-ins="9">9</button>
+        <button class="btn btn-ghost" data-ins="/">/</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-ins="4">4</button>
+        <button class="btn" data-ins="5">5</button>
+        <button class="btn" data-ins="6">6</button>
+        <button class="btn btn-ghost" data-ins="*">*</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-ins="1">1</button>
+        <button class="btn" data-ins="2">2</button>
+        <button class="btn" data-ins="3">3</button>
+        <button class="btn btn-ghost" data-ins="-">-</button>
+      </div>
+      <div class="row">
+        <button class="btn" data-ins="0">0</button>
+        <button class="btn" data-ins=".">.</button>
+        <button class="btn btn-ghost" data-ins="+">+</button>
+        <button class="btn btn-accent" data-act="equals">=</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost btn-wide" data-ins="//">//</button>
+        <button class="btn btn-ghost btn-wide" data-ins="%">%</button>
+      </div>
+      <div class="row">
+        <button class="btn btn-ghost btn-wide" data-ins="**">**</button>
+        <button class="btn btn-ghost btn-wide" data-ins="^">^</button>
+      </div>
+    </div>
+
+    <div class="help">
+      • Keyboard: type expression and press <span class="kbd">Enter</span> to evaluate. <span class="kbd">Esc</span> clears, <span class="kbd">Backspace</span> deletes.<br/>
+      • Division by zero is handled. Floor division // and power ** follow Python semantics.
+    </div>
+  </div>
+
+  <script>
+    // Expression evaluator using shunting-yard with Python-like semantics
+    (function(){
+      const exprEl = document.getElementById('expr');
+      const resultEl = document.getElementById('result');
+
+      function formatResult(x) {
+        if (!Number.isFinite(x)) return 'Error: not finite';
+        if (Number.isInteger(x)) return String(x);
+        return x.toFixed(5);
+      }
+
+      function isDigit(ch) { return ch >= '0' && ch <= '9'; }
+
+      function tokenize(s) {
+        const tokens = [];
+        let i = 0;
+        let prevType = 'start'; // number | op | lparen | rparen | start
+        while (i < s.length) {
+          const ch = s[i];
+          if (ch === ' ' || ch === '\t' || ch === '\n') { i++; continue; }
+
+          // Numbers (support decimals)
+          if (isDigit(ch) || (ch === '.' && isDigit(s[i+1]||''))) {
+            let j = i;
+            let dotCount = 0;
+            while (j < s.length) {
+              const c = s[j];
+              if (isDigit(c)) j++;
+              else if (c === '.') { dotCount++; if (dotCount > 1) throw new Error('Invalid number'); j++; }
+              else break;
+            }
+            const numStr = s.slice(i, j);
+            const val = Number(numStr);
+            if (!Number.isFinite(val)) throw new Error('Invalid number');
+            tokens.push({ type: 'number', value: val });
+            i = j; prevType = 'number';
+            continue;
+          }
+
+          // Multi-char operators first: ** and //
+          if (s.slice(i, i+2) === '**') { tokens.push({ type: 'op', value: '**' }); i += 2; prevType = 'op'; continue; }
+          if (s.slice(i, i+2) === '//') { tokens.push({ type: 'op', value: '//' }); i += 2; prevType = 'op'; continue; }
+
+          // Single-char operators and parentheses
+          if ('+-*/%^'.includes(ch)) {
+            let val = ch;
+            // Map caret to power for Python-like caret behavior
+            if (val === '^') val = '**';
+            // Handle unary +/-
+            if ((val === '+' || val === '-') && (prevType === 'op' || prevType === 'lparen' || prevType === 'start')) {
+              tokens.push({ type: 'op', value: val === '+' ? 'u+' : 'u-' });
+            } else {
+              tokens.push({ type: 'op', value: val });
+            }
+            i++; prevType = 'op';
+            continue;
+          }
+          if (ch === '(') { tokens.push({ type: 'lparen', value: '(' }); i++; prevType = 'lparen'; continue; }
+          if (ch === ')') { tokens.push({ type: 'rparen', value: ')' }); i++; prevType = 'rparen'; continue; }
+
+          throw new Error('Invalid character: ' + ch);
+        }
+        return tokens;
+      }
+
+      const PREC = {
+        'u+': 4,
+        'u-': 4,
+        '**': 3,
+        '*': 2, '/': 2, '//': 2, '%': 2,
+        '+': 1, '-': 1,
+      };
+      const ASSOC = {
+        '**': 'right',
+        'u+': 'right',
+        'u-': 'right',
+        '*': 'left', '/': 'left', '//': 'left', '%': 'left',
+        '+': 'left', '-': 'left',
+      };
+      const isUnary = op => op === 'u+' || op === 'u-';
+
+      function toRPN(tokens) {
+        const out = [];
+        const ops = [];
+        for (const t of tokens) {
+          if (t.type === 'number') {
+            out.push(t);
+          } else if (t.type === 'op') {
+            while (ops.length) {
+              const top = ops[ops.length - 1];
+              if (top.type !== 'op') break;
+              const pTop = PREC[top.value] || 0;
+              const pCur = PREC[t.value] || 0;
+              if ((ASSOC[t.value] === 'left' && pCur <= pTop) || (ASSOC[t.value] === 'right' && pCur < pTop)) {
+                out.push(ops.pop());
+              } else break;
+            }
+            ops.push(t);
+          } else if (t.type === 'lparen') {
+            ops.push(t);
+          } else if (t.type === 'rparen') {
+            let found = false;
+            while (ops.length) {
+              const top = ops.pop();
+              if (top.type === 'lparen') { found = true; break; }
+              out.push(top);
+            }
+            if (!found) throw new Error('Mismatched parentheses');
+          }
+        }
+        while (ops.length) {
+          const top = ops.pop();
+          if (top.type === 'lparen' || top.type === 'rparen') throw new Error('Mismatched parentheses');
+          out.push(top);
+        }
+        return out;
+      }
+
+      function pyFloorDiv(a, b) {
+        if (b === 0) throw new Error('Division by zero');
+        return Math.floor(a / b);
+      }
+      function pyModulo(a, b) {
+        if (b === 0) throw new Error('Division by zero');
+        // Python modulo has the sign of the divisor
+        return ((a % b) + b) % b;
+      }
+
+      function evalRPN(rpn) {
+        const st = [];
+        for (const t of rpn) {
+          if (t.type === 'number') {
+            st.push(t.value);
+            continue;
+          }
+          const op = t.value;
+          if (isUnary(op)) {
+            if (st.length < 1) throw new Error('Invalid expression');
+            const a = st.pop();
+            st.push(op === 'u-' ? -a : +a);
+            continue;
+          }
+          if (st.length < 2) throw new Error('Invalid expression');
+          const b = st.pop();
+          const a = st.pop();
+          let r;
+          switch (op) {
+            case '+': r = a + b; break;
+            case '-': r = a - b; break;
+            case '*': r = a * b; break;
+            case '/': if (b === 0) throw new Error('Division by zero'); r = a / b; break;
+            case '//': r = pyFloorDiv(a, b); break;
+            case '%': r = pyModulo(a, b); break;
+            case '**': r = a ** b; break;
+            default: throw new Error('Unsupported operator');
+          }
+          if (!Number.isFinite(r)) throw new Error('Result not finite');
+          st.push(r);
+        }
+        if (st.length !== 1) throw new Error('Invalid expression');
+        return st[0];
+      }
+
+      function evaluate(expr) {
+        const tokens = tokenize(expr);
+        const rpn = toRPN(tokens);
+        return evalRPN(rpn);
+      }
+
+      function calcAndRender() {
+        const expr = exprEl.value.trim();
+        if (!expr) { resultEl.textContent = ''; return; }
+        try {
+          const value = evaluate(expr);
+          resultEl.textContent = 'Result: ' + formatResult(value);
+          resultEl.style.color = 'var(--muted)';
+        } catch (e) {
+          resultEl.textContent = 'Error: ' + e.message;
+          resultEl.style.color = 'var(--danger)';
+        }
+      }
+
+      // Buttons handling
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('button.btn');
+        if (!btn) return;
+        const ins = btn.getAttribute('data-ins');
+        const act = btn.getAttribute('data-act');
+        if (ins) {
+          insertAtCursor(exprEl, ins);
+          exprEl.focus();
+        } else if (act === 'clear') {
+          exprEl.value = '';
+          calcAndRender();
+          exprEl.focus();
+        } else if (act === 'back') {
+          backspaceAtCursor(exprEl);
+          exprEl.focus();
+        } else if (act === 'equals') {
+          calcAndRender();
+          exprEl.focus();
+        }
+      });
+
+      function insertAtCursor(input, text) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        const before = input.value.slice(0, start);
+        const after = input.value.slice(end);
+        input.value = before + text + after;
+        const pos = start + text.length;
+        input.selectionStart = input.selectionEnd = pos;
+        calcAndRender();
+      }
+
+      function backspaceAtCursor(input) {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        if (start !== end) {
+          const before = input.value.slice(0, start);
+          const after = input.value.slice(end);
+          input.value = before + after;
+          input.selectionStart = input.selectionEnd = start;
+        } else if (start > 0) {
+          const before = input.value.slice(0, start - 1);
+          const after = input.value.slice(end);
+          input.value = before + after;
+          input.selectionStart = input.selectionEnd = start - 1;
+        }
+        calcAndRender();
+      }
+
+      exprEl.addEventListener('input', calcAndRender);
+      exprEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); calcAndRender(); }
+        if (e.key === 'Escape') { e.preventDefault(); exprEl.value = ''; calcAndRender(); }
+      });
+
+      // Initial render
+      calcAndRender();
+      exprEl.focus();
+    })();
+  </script>
+</body>
+</html>
